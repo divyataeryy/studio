@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Studio">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f8f8fc">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Content Studio</title>
+<style>
+:root{
+  --bg:#f8f8fc; --panel:#fff; --line:#eeeef5; --line2:#e2e2ee;
+  --ink:#25253a; --muted:#6f6f86; --soft:#f3f3fa;
+  --accent:#5f63cc; --accent-soft:#eeeefb; --accent-ink:#4347a8;
+  --warn:#7a5410; --err:#b3372f;
+  --tt:#1d1d1f; --ig:#c0397c;
+  --r:16px;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+  color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;min-height:100dvh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+/* top bar and tab bar */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:calc(10px + var(--safe-t)) 16px 10px;background:rgba(248,248,252,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top h1{flex:1;margin:0;font-family:ui-serif,"New York",Georgia,serif;font-size:22px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .back{border:0;background:none;color:var(--accent);font-size:16px;padding:6px 6px 6px 0;font-weight:500;flex:none}
+.top .back[hidden]{display:none}
+main{padding:16px 16px calc(96px + var(--safe-b));max-width:720px;margin:0 auto}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;background:rgba(255,255,255,.95);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 4px calc(6px + var(--safe-b))}
+.tabbar button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;font-size:11px;font-weight:600;color:var(--muted)}
+.tabbar button svg{width:24px;height:24px}
+.tabbar button.on{color:var(--accent)}
+/* building blocks */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 1px 3px rgba(37,37,58,.03)}
+.pad{padding:16px}
+.stack>*+*{margin-top:12px}
+h2{font-size:15px;margin:22px 4px 10px;font-weight:600}
+h2:first-child{margin-top:4px}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:0 0 6px}
+.in{display:block;width:100%;border:1px solid var(--line2);background:#fff;border-radius:12px;padding:10px 12px;outline:none;font-size:16px}
+.in:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+textarea.in{resize:vertical;min-height:70px;line-height:1.45}
+select.in{appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236f6f86' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:32px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:1px solid var(--line2);background:#fff;padding:10px 18px;border-radius:99px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.block{display:flex;width:100%}
+.btn.sm{padding:6px 13px;font-size:13px}
+.btn.ghost{border-color:transparent;background:none;color:var(--muted)}
+.btn.danger{color:var(--err)}
+.btn:disabled{opacity:.5}
+.icon{border:0;background:none;color:var(--muted);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:16px;flex:none}
+.icon:active{background:var(--soft)}
+.muted{color:var(--muted)}
+.hint{font-size:13px;color:var(--muted);margin-top:8px}
+.empty{color:var(--muted);padding:22px 16px;text-align:center;border:1px dashed var(--line2);border-radius:var(--r);background:#fcfcfe;font-size:14px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 4px;margin:0 -16px 12px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{border:1px solid var(--line2);background:#fff;border-radius:99px;padding:6px 13px;font-size:14px;font-weight:500;white-space:nowrap;flex:none}
+.chip.on{background:var(--accent-soft);color:var(--accent-ink);border-color:transparent;font-weight:600}
+.chip .c{margin-left:5px;font-size:12px;opacity:.7}
+.pill{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.pill.tiktok{background:#ececee;color:var(--tt)}.pill.instagram{background:#fae6f0;color:var(--ig)}.pill.both{background:linear-gradient(90deg,#ececee,#fae6f0)}
+.st-idea{background:#f0f0f6;color:#55556b}.st-planning{background:#ebf0fd;color:#34529f}.st-filming{background:#fdf3e3;color:#855610}.st-editing{background:#f0ebfc;color:#5a45a6}.st-scheduled{background:#e7f6ef;color:#25704d}.st-posted{background:#eeeef3;color:#55556b}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--line2)}
+.dot.tiktok{background:var(--tt)}.dot.instagram{background:var(--ig)}.dot.both{background:linear-gradient(90deg,var(--tt) 50%,var(--ig) 50%)}
+.list>.item{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line)}
+.list>.item:last-child{border-bottom:0}
+.item .t{flex:1;min-width:0}
+.item .sub{font-size:13px;color:var(--muted);margin-top:2px}
+.item.go{width:100%;border:0;background:none;text-align:left;font-size:15px}
+.item.go:active{background:var(--soft)}
+.title1{font-weight:600}
+.group-head{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:6px 4px;margin:18px 0 8px;font-size:14px;font-weight:600;color:var(--muted)}
+.group-head .chev{display:inline-block;width:14px;transition:transform .12s}
+.group-head[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.group-head .count{margin-left:auto;font-weight:500}
+.seg{display:flex;background:var(--soft);border-radius:99px;padding:3px;gap:2px;margin-bottom:14px}
+.seg button{flex:1;border:0;background:none;border-radius:99px;padding:8px 6px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(37,37,58,.08)}
+.title-in{font-family:ui-serif,"New York",Georgia,serif;font-size:22px;font-weight:600;border-color:transparent;background:transparent;padding:6px 8px;margin:-4px -8px 8px;width:calc(100% + 16px)}
+.title-in:focus{background:#fff}
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.meta-grid .full{grid-column:1/-1}
+.saved{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+/* option lists (titles, hooks) */
+.opt-list{margin-top:8px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.opt-list:empty{display:none}
+.opt-row{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;padding:8px 6px 4px 10px;border-bottom:1px solid var(--line);background:#fff}
+.opt-row .opt-body{flex-basis:100%}
+.opt-row .opt-meta{flex:1}
+.opt-row:last-child{border-bottom:0}
+.opt-row.chosen{background:var(--accent-soft)}
+.opt-body{flex:1;min-width:0}
+.opt-in{display:block;width:100%;border:1px solid transparent;border-radius:8px;padding:4px 6px;font-weight:600;background:none;outline:none;font-size:16px}
+.opt-in:focus{border-color:var(--accent);background:#fff}
+.opt-meta{font-size:12px;color:var(--muted);padding:1px 7px 0}
+.opt-warn{color:var(--warn);font-weight:600}
+.opt-acts{display:flex;align-items:center;flex:none}
+.opt-acts .icon{width:32px;height:32px;font-size:14px}
+.star{color:var(--muted)}
+.chosen .star{color:var(--accent)}
+.cap-preview{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.cap-preview .more{color:var(--muted)}
+/* footage */
+.clips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.clip{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.clip .th{aspect-ratio:9/12;background:#ececf4 center/cover no-repeat;position:relative}
+.clip .th.audio{aspect-ratio:auto;height:80px;display:grid;place-items:center;background:rgba(255,255,255,.65);color:var(--accent-ink)}
+.clip .th .noimg{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:12px;text-align:center;padding:8px}
+.clip .dur{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:1px 6px;border-radius:5px;font-weight:600}
+.clip .del{position:absolute;right:4px;top:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:var(--muted);font-size:13px}
+.clip .b{padding:8px;display:flex;flex-direction:column;gap:6px}
+.clip input.lbl{border:1px solid transparent;border-radius:8px;padding:4px 6px;font-size:16px;font-weight:600;width:100%;background:none;outline:none}
+.clip input.lbl:focus{border-color:var(--accent);background:#fff}
+.clip select{font-size:14px;padding:6px 8px;border:1px solid var(--line2);border-radius:8px;background:#fff;width:100%}
+.clip .nm{font-size:11px;color:#5f5f75;word-break:break-all;line-height:1.3}
+.clip .nm.to{color:var(--accent-ink);font-weight:600}
+.clip.b-talking-head{background:#eef3fd}.clip.b-outfit{background:#fbeff5}.clip.b-product{background:#fdf5e8}.clip.b-grwm{background:#f2edfc}.clip.b-broll{background:#eaf6f1}.clip.b-location{background:#e8f5f8}.clip.b-other{background:#f3f3f6}.clip.b-sounds{background:#fdf1ec}
+.progress{font-size:14px;color:var(--accent-ink);background:var(--accent-soft);padding:10px 14px;border-radius:12px;margin:12px 0}
+/* calendar */
+.cal-head{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.cal-head b{flex:1;font-size:17px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .dh{font-size:11px;font-weight:600;color:var(--muted);padding:4px 0}
+.cal .d{border:0;background:#fff;border-radius:10px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px;padding:0}
+.cal .d.out{background:transparent;color:#c2c2d2}
+.cal .d.today .n{background:var(--accent);color:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center}
+.cal .d.sel{outline:2px solid var(--accent)}
+.cal .dots{display:flex;gap:2px;height:6px}
+.cal .dots .dot{width:6px;height:6px}
+/* misc */
+.toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-weight:500;font-size:14px;z-index:40;max-width:calc(100% - 32px);text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.2)}
+.banner{background:var(--accent-soft);color:var(--accent-ink);padding:12px 14px;border-radius:12px;font-size:14px;margin-bottom:14px}
+.newproj{margin-bottom:14px}
+</style>
+</head>
+<body>
+<header class="top"><button class="back" id="back" hidden>‹ Back</button><h1 id="title">Content Studio</h1></header>
+<main id="view"></main>
+<nav class="tabbar" id="tabbar"></nav>
+<input type="file" id="pickClips" accept="video/*,image/*,audio/*" multiple hidden>
+<input type="file" id="pickBackup" accept="application/json,.json" hidden>
+
+<script>
+(() => {
+"use strict";
+// ---------- constants (same ids and labels as the Mac version) ----------
+const PLATFORMS = {tiktok:"TikTok", instagram:"Instagram", both:"Both"};
+const STATUSES = ["idea","planning","filming","editing","scheduled","posted"];
+const STATUS_LABEL = {idea:"Not started",planning:"Planning",filming:"Filming",editing:"Editing",scheduled:"Scheduled",posted:"Posted"};
+const IDEA_CATS = ["Fashion","Lifestyle","Beauty","Vlog","Brand / UGC","Other"];
+const BUCKETS = [
+  {id:"talking-head", label:"Talking head", short:"Talking head", folder:"Talking Head", word:"Talking Head"},
+  {id:"outfit", label:"Outfit / OOTD", short:"Outfit", folder:"Outfit", word:"Outfit"},
+  {id:"product", label:"Product close-up", short:"Product", folder:"Product", word:"Product"},
+  {id:"grwm", label:"GRWM", short:"GRWM", folder:"GRWM", word:"GRWM"},
+  {id:"broll", label:"B-roll / aesthetic", short:"B-roll", folder:"B-Roll", word:"B-Roll"},
+  {id:"location", label:"Location / travel", short:"Location", folder:"Location", word:"Location"},
+  {id:"other", label:"Other", short:"Other", folder:"Other", word:"Other"},
+  {id:"sounds", label:"Sounds & music", short:"Sounds & music", folder:"Sounds & Music", word:"Sound"},
+];
+const BUCKET_IDS = BUCKETS.map(b=>b.id);
+const AUDIO_EXT = ["mp3","m4a","wav","aac"];
+const NOTE_FIELDS=[
+  ["hook","Hook","First 1–3 seconds. What makes them stop scrolling?",2],
+  ["concept","Concept","What's the video about, in a sentence or two?",2],
+  ["script","Script / voiceover","",6],
+  ["shots","Shot list","One shot per line",5],
+  ["music","Music / sound","Trending sound, song, or original audio",2],
+  ["caption","Caption","",4],
+  ["hashtags","Hashtags","",2],
+  ["notes","Other notes","Brand brief, deadlines, links, anything else",3],
+];
+const SIDE_GROUPS = [{id:"progress", label:"In progress", match:s=>s!=="idea"&&s!=="posted"},{id:"idea", label:"Not started", match:s=>s==="idea"},{id:"posted", label:"Posted", match:s=>s==="posted"}];
+const TITLE_SOFT_LIMIT=70, HOOK_SOFT_LIMIT=8, CAPTION_CUTOFF=80;
+const ICONS={
+  ideas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>',
+  projects:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v5"/></svg>',
+  calendar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  more:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>',
+  music:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
+};
+
+// ---------- helpers ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rid = p => p+"_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function fmtDate(s){ if(!s) return ""; const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString(undefined,{day:"numeric",month:"short"}); }
+function fmtDur(s){ if(!s||!isFinite(s)) return ""; s=Math.round(s); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+function slug(s,max=40){ return (String(s||"").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,max).replace(/-+$/,"")) || "untitled"; }
+function extOf(name){ const m=/\.([a-z0-9]{2,5})$/i.exec(name||""); return m? m[1].toLowerCase() : "mp4"; }
+let toastTimer=null;
+function toast(msg){ let t=$(".toast"); if(!t){ t=document.createElement("div"); t.className="toast"; t.setAttribute("role","status"); document.body.appendChild(t); } t.textContent=msg; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.remove(),2800); }
+const platformPill = p => p? `<span class="pill ${esc(p)}">${esc(PLATFORMS[p]||p)}</span>` : "";
+const statusPill = s => `<span class="pill st-${esc(s)}">${esc(STATUS_LABEL[s]||s)}</span>`;
+const options = (obj, sel, blank) => (blank!==undefined? `<option value="">${esc(blank)}</option>` : "") + Object.entries(obj).map(([k,v])=>`<option value="${esc(k)}" ${sel===k?"selected":""}>${esc(v)}</option>`).join("");
+
+// ---------- storage: everything lives on this phone, in IndexedDB ----------
+const DB = {
+  db:null,
+  open(){ return new Promise((res,rej)=>{ const r=indexedDB.open("content-studio",1);
+    r.onupgradeneeded=()=>{ const d=r.result; if(!d.objectStoreNames.contains("docs")) d.createObjectStore("docs",{keyPath:"id"}); if(!d.objectStoreNames.contains("thumbs")) d.createObjectStore("thumbs"); };
+    r.onsuccess=()=>{ DB.db=r.result; res(); }; r.onerror=()=>rej(r.error); }); },
+  run(store, mode, fn){ return new Promise((res,rej)=>{ const t=DB.db.transaction(store,mode); let req; try{ req=fn(t.objectStore(store)); }catch(e){ rej(e); return; }
+    t.oncomplete=()=>res(req&&req.result); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error); }); },
+  all(store){ return DB.run(store,"readonly",s=>s.getAll()); },
+  keys(store){ return DB.run(store,"readonly",s=>s.getAllKeys()); },
+  get(store,key){ return DB.run(store,"readonly",s=>s.get(key)); },
+  put(store,val,key){ return DB.run(store,"readwrite",s=>key===undefined? s.put(val) : s.put(val,key)); },
+  del(store,key){ return DB.run(store,"readwrite",s=>s.delete(key)); },
+  clear(store){ return DB.run(store,"readwrite",s=>s.clear()); },
+};
+const S = { docs:{} };
+const UI = { ideaCat:"All", ideaDraft:"", ideaCatIn:"", ideaPlatIn:"", newProj:false, groups:{posted:true}, calMonth:null, calDay:null, clipFilter:{}, optDrafts:{}, busy:null };
+const kind = k => Object.values(S.docs).filter(d=>d.kind===k);
+const byNewest = (a,b)=>(b.createdAt||0)-(a.createdAt||0);
+const projectClips = pid => kind("clip").filter(c=>c.projectId===pid).sort((a,b)=>(a.order??0)-(b.order??0)||(a.createdAt||0)-(b.createdAt||0));
+
+// Saves go out after a short pause while typing, and straight away when the app goes to the background
+const pending = {};
+function save(doc, now){ S.docs[doc.id]=doc; clearTimeout(pending[doc.id]); if(now) return write(doc); pending[doc.id]=setTimeout(()=>write(doc),400); setSaved("Saving…"); }
+function write(doc){ delete pending[doc.id]; return DB.put("docs",doc).then(()=>setSaved("Saved on this phone")).catch(e=>{ console.error(e); toast("Couldn't save on this phone. Is storage full?"); }); }
+function flush(){ Object.keys(pending).forEach(id=>{ clearTimeout(pending[id]); if(S.docs[id]) write(S.docs[id]); }); }
+function remove(id){ clearTimeout(pending[id]); delete pending[id]; delete S.docs[id]; return DB.del("docs",id).catch(()=>toast("Couldn't delete that on this phone.")); }
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden") flush(); });
+window.addEventListener("pagehide", flush);
+function setSaved(t){ const el=$("#savedNote"); if(el) el.textContent=t; }
+
+// Preview stills are kept as small pictures; the videos themselves stay in Photos
+const thumbURLs = {};
+async function thumbURL(id){ if(thumbURLs[id]) return thumbURLs[id]; const b=await DB.get("thumbs",id).catch(()=>null); if(!b) return null; return (thumbURLs[id]=URL.createObjectURL(b)); }
+function dropThumb(id){ if(thumbURLs[id]){ URL.revokeObjectURL(thumbURLs[id]); delete thumbURLs[id]; } return DB.del("thumbs",id).catch(()=>{}); }
+
+// ---------- routing ----------
+const TABS=[["ideas","Ideas"],["projects","Projects"],["calendar","Calendar"],["more","More"]];
+function route(){ const h=(location.hash||"#/ideas").slice(2).split("/"); return {page:h[0]||"ideas", id:h[1], tab:h[2]}; }
+function go(hash){ if(location.hash===hash) render(); else location.hash=hash; }
+window.addEventListener("hashchange", ()=>{ render(); window.scrollTo(0,0); });
+
+function render(){
+  const r=route(), view=$("#view");
+  const tabPage = r.page==="project"? "projects" : r.page;
+  $("#tabbar").innerHTML=TABS.map(([k,l])=>`<button data-go="#/${k}" class="${tabPage===k?"on":""}" aria-label="${l}" ${tabPage===k?'aria-current="page"':""}>${ICONS[k]}<span>${l}</span></button>`).join("");
+  $("#back").hidden = r.page!=="project";
+  let html="";
+  if(r.page==="ideas"){ $("#title").textContent="Ideas"; html=viewIdeas(); }
+  else if(r.page==="projects"){ $("#title").textContent="Projects"; html=viewProjects(); }
+  else if(r.page==="project"){ const p=S.docs[r.id]; $("#title").textContent="Project"; html=p&&p.kind==="project"? viewProject(p, r.tab==="footage"?"footage":"plan") : `<div class="empty">This project isn't on this phone any more.</div>`; }
+  else if(r.page==="calendar"){ $("#title").textContent="Calendar"; html=viewCalendar(); }
+  else { $("#title").textContent="More"; html=viewMore(); }
+  const y=window.scrollY; view.innerHTML=html; window.scrollTo(0,y);
+  view.querySelectorAll("[data-thumb]").forEach(async el=>{ const u=await thumbURL(el.dataset.thumb); if(u){ el.style.backgroundImage=`url("${u}")`; const n=el.querySelector(".noimg"); if(n) n.remove(); } });
+}
+
+// ---------- ideas ----------
+function viewIdeas(){
+  const all=kind("idea").sort(byNewest);
+  const shown= UI.ideaCat==="All"? all : all.filter(i=>(i.category||"Other")===UI.ideaCat);
+  return `
+  <section class="card pad stack">
+    <div><label class="f" for="ideaIn">Add ideas, one per line</label>
+    <textarea class="in" id="ideaIn" rows="3" placeholder="e.g. What I wore to brunch in TTDI&#10;GRWM for a wedding dinner">${esc(UI.ideaDraft)}</textarea></div>
+    <div class="row2"><select class="in" id="ideaCatIn" aria-label="Category">${options(Object.fromEntries(IDEA_CATS.map(c=>[c,c])), UI.ideaCatIn, "Category…")}</select>
+      <select class="in" id="ideaPlatIn" aria-label="Platform">${options(PLATFORMS, UI.ideaPlatIn, "Platform…")}</select></div>
+    <button class="btn primary block" data-act="add-ideas">Add</button>
+  </section>
+  <h2>Inbox <span class="muted" style="font-weight:500">${all.length||""}</span></h2>
+  <div class="chips">${["All",...IDEA_CATS].map(c=>`<button class="chip ${UI.ideaCat===c?"on":""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+  ${shown.length? `<div class="card list">${shown.map(i=>`<div class="item"><div class="t">${esc(i.text)}<div class="sub">${[i.category, PLATFORMS[i.platform]].filter(Boolean).map(esc).join(" · ")||"&nbsp;"}</div></div>
+    <button class="btn sm" data-act="idea-proj" data-id="${i.id}">Make project</button>
+    <button class="icon" data-act="idea-del" data-id="${i.id}" aria-label="Delete idea">✕</button></div>`).join("")}</div>`
+  : `<div class="empty">${all.length? "No ideas in this category." : "Your inbox is empty. Type a few ideas above."}</div>`}`;
+}
+function addIdeas(){
+  const lines=UI.ideaDraft.split("\n").map(s=>s.replace(/^[\s\-•*\d.)]+/,"").trim()).filter(Boolean);
+  if(!lines.length){ toast("Type an idea first."); return; }
+  const now=Date.now();
+  lines.forEach((l,i)=>save({id:rid("idea"), kind:"idea", text:l.slice(0,300), category:UI.ideaCatIn, platform:UI.ideaPlatIn, createdAt:now+i}, true));
+  UI.ideaDraft=""; render(); toast(lines.length===1? "Idea added" : `${lines.length} ideas added`);
+}
+
+// ---------- projects ----------
+function chosenOption(p,key){ const L=OPTION_LISTS[key]; return (p[L.items]||[]).find(o=>o.id===p[L.chosen]); }
+function chosenTitle(p){ const t=chosenOption(p,"title"); return t? t.text : ""; }
+function viewProjects(){
+  const ps=kind("project").sort(byNewest);
+  const form = UI.newProj? `<section class="card pad stack newproj">
+      <div><label class="f" for="npTitle">Title</label><input class="in" id="npTitle" placeholder="e.g. Week of outfits in KL"></div>
+      <div class="row2"><select class="in" id="npPlat" aria-label="Platform">${options(PLATFORMS,"tiktok")}</select><input class="in" type="date" id="npDate" aria-label="Post date (optional)"></div>
+      <div class="row2"><button class="btn" data-act="np-cancel">Cancel</button><button class="btn primary" data-act="np-create">Create</button></div></section>`
+    : `<button class="btn primary block newproj" data-act="np-open">+ New project</button>`;
+  if(!ps.length) return form+`<div class="empty">No projects yet. Start one here, or turn an idea into one.</div>`;
+  return form + SIDE_GROUPS.map(g=>{ const list=ps.filter(p=>g.match(p.status)), open=!UI.groups[g.id];
+    return `<button class="group-head" data-group="${g.id}" aria-expanded="${open}"><span class="chev">›</span>${g.label}<span class="count">${list.length}</span></button>
+    ${open? (list.length? `<div class="card list">${list.map(projectRow).join("")}</div>` : `<div class="empty" style="padding:14px">Nothing here.</div>`) : ""}`; }).join("");
+}
+function projectRow(p){ const n=projectClips(p.id).length, ct=chosenTitle(p);
+  return `<button class="item go" data-go="#/project/${p.id}"><span class="dot ${esc(p.platform)}"></span><span class="t"><span class="title1">${esc(p.title||"Untitled")}</span>${ct?`<span class="sub" style="display:block;color:var(--ink)">${esc(ct)}</span>`:""}<span class="sub" style="display:block">${p.postDate?"Posting "+fmtDate(p.postDate):"No post date"}${n?` · ${n} clip${n===1?"":"s"}`:""}</span></span>${statusPill(p.status)}</button>`; }
+function newProject(fields){ const id=rid("proj"); save({id, kind:"project", title:"Untitled", platform:"tiktok", status:"planning", postDate:"", createdAt:Date.now(), ...fields}, true); return id; }
+
+function viewProject(p, tab){
+  const n=projectClips(p.id).length;
+  return `
+  <input class="in title-in" data-pf="title" value="${esc(p.title||"")}" placeholder="Project title" aria-label="Project title">
+  <div class="meta-grid">
+    <select class="in" data-pf="platform" aria-label="Platform">${options(PLATFORMS,p.platform)}</select>
+    <select class="in" data-pf="status" aria-label="Status">${options(STATUS_LABEL,p.status)}</select>
+    <div class="full"><label class="f" for="pdate">Post date</label><input class="in" type="date" id="pdate" data-pf="postDate" value="${esc(p.postDate||"")}"></div>
+  </div>
+  <div class="seg" role="tablist" style="margin-top:16px"><button class="${tab==="plan"?"on":""}" data-go="#/project/${p.id}" role="tab" aria-selected="${tab==="plan"}">Plan &amp; notes</button><button class="${tab==="footage"?"on":""}" data-go="#/project/${p.id}/footage" role="tab" aria-selected="${tab==="footage"}">Footage${n?` (${n})`:""}</button></div>
+  ${tab==="plan"? viewPlan(p) : viewFootage(p)}
+  <button class="btn ghost danger block" style="margin-top:28px" data-act="del-project" data-id="${p.id}">Delete project</button>`;
+}
+
+// ---------- plan & notes ----------
+function titleMeta(text){ const n=[...text].length; return `${n} character${n===1?"":"s"}`; }
+function hookMeta(text){ const n=text.split(/\s+/).filter(Boolean).length; return `${n} word${n===1?"":"s"}${n>HOOK_SOFT_LIMIT?` <span class="opt-warn">· Over ${HOOK_SOFT_LIMIT}: may be hard to read in a second or two</span>`:""}`; }
+const OPTION_LISTS={
+  title:{items:"titles", chosen:"chosenTitleId", prefix:"ttl", label:"Titles", item:"title", placeholder:"Type a title option, then Add", meta:titleMeta},
+  hook:{items:"hookOptions", chosen:"chosenHookId", prefix:"hook", label:"Hook options (on-screen text)", item:"hook", placeholder:"Type an on-screen hook, then Add", meta:hookMeta, mirror:"hook"},
+};
+function captionPreview(caption){
+  const text=String(caption||"").trim();
+  if(!text) return `<span class="more">Type a caption to see how its first line reads.</span>`;
+  const firstLine=text.split("\n")[0].trim(), chars=[...firstLine];
+  let shown=firstLine;
+  if(chars.length>CAPTION_CUTOFF){ const cut=chars.slice(0,CAPTION_CUTOFF).join(""), sp=cut.lastIndexOf(" "); shown=(sp>CAPTION_CUTOFF/2? cut.slice(0,sp) : cut).trimEnd(); }
+  return esc(shown)+(shown===text?"":` <span class="more">… more</span>`);
+}
+function viewPlan(p){
+  return `<section class="card pad stack">
+    ${optionSection(p,"title")}${optionSection(p,"hook")}
+    ${NOTE_FIELDS.map(([k,l,ph,rows])=>`<div><label class="f" for="note-${k}">${l}</label><textarea class="in" id="note-${k}" rows="${rows}" data-note="${k}" placeholder="${esc(ph)}">${esc(p[k]||"")}</textarea>${k==="caption"?`<div class="hint">First line preview (an estimate: the cut-off varies by app and phone)</div><div class="cap-preview" id="capPreview">${captionPreview(p.caption)}</div>`:""}</div>`).join("")}
+  </section><div class="saved" id="savedNote">Saves as you type, on this phone.</div>`;
+}
+function optionSection(p,key){ const L=OPTION_LISTS[key];
+  return `<div><label class="f" for="optNew-${key}">${L.label}</label>
+    <div style="display:flex;gap:8px"><input class="in" type="text" id="optNew-${key}" data-opt-add="${key}" value="${esc(UI.optDrafts[key+p.id]||"")}" placeholder="${L.placeholder}" enterkeyhint="done"><button class="btn sm" data-act="opt-add" data-key="${key}">Add</button></div>
+    <div class="opt-list" data-opt-list="${key}">${optionRows(p,key)}</div></div>`;
+}
+function optionRows(p,key){ const L=OPTION_LISTS[key], items=p[L.items]||[];
+  return items.map((o,i)=>{ const on=o.id===p[L.chosen]; return `<div class="opt-row ${on?"chosen":""}">
+    <div class="opt-body"><input class="opt-in" type="text" data-opt-edit="${o.id}" value="${esc(o.text)}" aria-label="${L.item} option" enterkeyhint="done"></div>
+    <div class="opt-meta">${L.meta(o.text)}${on?" · Chosen":""}</div>
+    <div class="opt-acts">
+      <button class="icon star" data-act="opt-choose" data-id="${o.id}" aria-pressed="${on}" aria-label="${on?"Chosen. Tap to unmark":"Mark chosen"}">${on?"★":"☆"}</button>
+      <button class="icon" data-act="opt-up" data-id="${o.id}" aria-label="Move up" ${i===0?"disabled":""}>↑</button>
+      <button class="icon" data-act="opt-down" data-id="${o.id}" aria-label="Move down" ${i===items.length-1?"disabled":""}>↓</button>
+      <button class="icon" data-act="opt-del" data-id="${o.id}" aria-label="Delete ${L.item}">✕</button>
+    </div></div>`; }).join("");
+}
+function renderOptions(p,key){ const el=document.querySelector(`[data-opt-list="${key}"]`); if(el) el.innerHTML=optionRows(p,key); }
+function setMirror(p,key,val){ const m=OPTION_LISTS[key].mirror; p[m]=val; const el=document.querySelector(`[data-note="${m}"]`); if(el) el.value=val; }
+// The Hook field follows the chosen hook until it's edited by hand. After that, only choosing a new one changes it.
+function mirrorFollows(p,key){ const L=OPTION_LISTS[key], c=chosenOption(p,key); return !!(L.mirror && c && p[L.mirror]===c.text); }
+function addOption(p,key){ const L=OPTION_LISTS[key], el=document.querySelector(`[data-opt-add="${key}"]`), v=(el?el.value:"").trim(); if(!v) return;
+  p[L.items]=[...(p[L.items]||[]), {id:rid(L.prefix), text:v}]; el.value=""; delete UI.optDrafts[key+p.id]; save(p,true); renderOptions(p,key); el.focus(); }
+function chooseOption(p,key,id){
+  const L=OPTION_LISTS[key], off=p[L.chosen]===id, opt=p[L.items].find(o=>o.id===id);
+  const cur=L.mirror? (p[L.mirror]||"") : "";
+  if(!off && cur.trim() && cur!==opt.text && !mirrorFollows(p,key) && !confirm(`Replace what's in the Hook field?\n\nIt says: "${cur}"`)) return;
+  if(L.mirror){ if(!off) setMirror(p,key,opt.text); else if(mirrorFollows(p,key)) setMirror(p,key,""); }
+  p[L.chosen]= off? "" : id; save(p,true); renderOptions(p,key);
+}
+function moveOption(p,key,id,dir){ const items=p[OPTION_LISTS[key].items], i=items.findIndex(o=>o.id===id), j=i+dir; if(i<0||j<0||j>=items.length) return; [items[i],items[j]]=[items[j],items[i]]; save(p,true); renderOptions(p,key); }
+function deleteOption(p,key,id){ const L=OPTION_LISTS[key]; if(p[L.chosen]===id){ if(mirrorFollows(p,key)) setMirror(p,key,""); p[L.chosen]=""; } p[L.items]=(p[L.items]||[]).filter(o=>o.id!==id); save(p,true); renderOptions(p,key); }
+
+// ---------- footage ----------
+const isAudio = c => AUDIO_EXT.includes(extOf(c.name));
+function safeName(s){ return String(s||"").normalize("NFC").replace(/[\\/:*?"<>|\u0000-\u001f]/g," ").replace(/\s+/g," ").replace(/^[\s.]+|[\s.]+$/g,""); }
+function descriptiveStem(c,b){
+  const name=(safeName(c.label) || safeName(String(c.name).replace(/\.[^.]+$/,"")) || "Untitled").split(" ").map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(" ");
+  const low=name.toLowerCase(), word=b.word.toLowerCase();
+  const full= low===word || low.endsWith(" "+word)? name : name+" "+b.word;
+  return [...full].slice(0,80).join("").trim();
+}
+// Suggested names, same style as the Mac version's "File names" setting
+function suggestedNames(p){
+  const cs=projectClips(p.id), out={};
+  if(p.nameStyle==="descriptive"){
+    const taken=new Set();
+    BUCKETS.forEach(b=>cs.filter(c=>c.bucket===b.id).forEach(c=>{ const stem=descriptiveStem(c,b), ext=extOf(c.name); let name, n=1;
+      do { name=`${b.folder}/${stem}${n>1?" "+n:""}.${ext}`; n++; } while(taken.has(name.toLowerCase())); taken.add(name.toLowerCase()); out[c.id]=name; }));
+  } else {
+    BUCKET_IDS.forEach((b,bi)=>{ const folder=String(bi+1).padStart(2,"0")+"-"+b;
+      cs.filter(c=>c.bucket===b).forEach((c,i)=>{ out[c.id]=`${folder}/${slug(p.title,30)}_${folder}_${String(i+1).padStart(2,"0")}${c.label?"_"+slug(c.label,32):""}.${extOf(c.name)}`; }); });
+  }
+  return out;
+}
+function viewFootage(p){
+  const cs=projectClips(p.id), names=suggestedNames(p), desc=p.nameStyle==="descriptive";
+  const pills=[{id:"all",short:"All"},{id:"unsorted",short:"Not sorted"},...BUCKETS].map(b=>({...b, clips:b.id==="all"? ["unsorted",...BUCKET_IDS].flatMap(id=>cs.filter(c=>c.bucket===id)) : cs.filter(c=>c.bucket===b.id)}));
+  const active=pills.find(b=>b.id===UI.clipFilter[p.id])||pills[0];
+  return `
+  <button class="btn primary block" data-act="pick-clips" ${UI.busy?"disabled":""}>+ Add clips from this phone</button>
+  <div class="hint">Your videos stay in Photos. This list keeps a preview, a label and a bucket for each clip, so you can plan the edit.</div>
+  ${UI.busy? `<div class="progress" role="status">${esc(UI.busy)}</div>`:""}
+  ${cs.length? `
+  <div style="margin-top:16px"><label class="f">Suggested file names</label><div class="seg" style="margin-bottom:10px"><button class="${desc?"":"on"}" data-act="name-style" data-v="numbered">Numbered</button><button class="${desc?"on":""}" data-act="name-style" data-v="descriptive">Descriptive</button></div></div>
+  <div class="chips">${pills.map(b=>`<button class="chip ${b===active?"on":""}" data-clip-filter="${b.id}" aria-pressed="${b===active}">${esc(b.short)}<span class="c">${b.clips.length}</span></button>`).join("")}</div>
+  ${active.clips.length? `<div class="clips">${active.clips.map(c=>clipCard(c,names[c.id])).join("")}</div>` : `<div class="empty">No clips in ${esc(active.short)}.</div>`}`
+  : `<div class="empty" style="margin-top:14px">No clips yet. Add videos, photos or sounds from your phone.</div>`}`;
+}
+function clipCard(c, name){
+  const audio=isAudio(c);
+  return `<div class="clip b-${esc(c.bucket)}">
+    ${audio? `<div class="th audio">${ICONS.music}<button class="del" data-act="clip-del" data-id="${c.id}" aria-label="Remove from list">✕</button></div>`
+    : `<div class="th" ${c.thumb?`data-thumb="${c.id}"`:""}>${`<div class="noimg">${c.thumb?"":"No preview"}</div>`}${c.duration?`<span class="dur">${fmtDur(c.duration)}</span>`:""}<button class="del" data-act="clip-del" data-id="${c.id}" aria-label="Remove from list">✕</button></div>`}
+    <div class="b">
+      <input class="lbl" type="text" data-clip-label="${c.id}" value="${esc(c.label||"")}" placeholder="Add a label" enterkeyhint="done" aria-label="Label">
+      <select data-clip-bucket="${c.id}" aria-label="Bucket">${[`<option value="unsorted" ${c.bucket==="unsorted"?"selected":""}>Not sorted</option>`,...BUCKETS.map(b=>`<option value="${b.id}" ${c.bucket===b.id?"selected":""}>${b.label}</option>`)].join("")}</select>
+      <div class="nm">${esc(c.name)}</div>
+      ${name? `<div class="nm to">→ ${esc(name)}</div>`:""}
+    </div></div>`;
+}
+function fileKind(f){ const t=f.type||""; if(t.startsWith("audio/")||AUDIO_EXT.includes(extOf(f.name))) return "audio"; if(t.startsWith("image/")||/^(jpe?g|png|heic|heif|webp|gif)$/.test(extOf(f.name))) return "image"; return "video"; }
+function drawStill(el,w,h){ return new Promise(res=>{ try{ const W=240, H=Math.round(W*h/w)||320; const cv=document.createElement("canvas"); cv.width=W; cv.height=H; cv.getContext("2d").drawImage(el,0,0,W,H); cv.toBlob(b=>res(b),"image/jpeg",0.72); }catch(e){ res(null); } }); }
+function waitFor(el, ev, ms){ return new Promise(res=>{ let done=false; const fin=v=>{ if(!done){ done=true; clearTimeout(t); res(v); } }; const t=setTimeout(()=>fin(false),ms); el.addEventListener(ev,()=>fin(true),{once:true}); el.addEventListener("error",()=>fin(false),{once:true}); }); }
+async function makeStill(file, k){
+  const url=URL.createObjectURL(file);
+  try{
+    if(k==="image"){ const im=new Image(); im.src=url; if(!(await waitFor(im,"load",10000))) return {}; return {blob:await drawStill(im,im.naturalWidth,im.naturalHeight)}; }
+    const m=document.createElement(k==="audio"?"audio":"video"); m.muted=true; m.preload="metadata"; if(k==="video"){ m.playsInline=true; m.setAttribute("playsinline",""); }
+    m.src=url; m.load();
+    if(!(await waitFor(m,"loadedmetadata",10000))) return {};
+    const duration=isFinite(m.duration)? m.duration : 0;
+    if(k==="audio") return {duration};
+    const t=Math.min(Math.max(0.5,duration*0.3), Math.max(0,duration-0.1));
+    m.currentTime=isFinite(t)? t : 0.5;
+    if(!(await waitFor(m,"seeked",10000)) || !m.videoWidth) return {duration};
+    return {blob:await drawStill(m,m.videoWidth,m.videoHeight), duration};
+  } catch(e){ return {}; }
+  finally{ URL.revokeObjectURL(url); }
+}
+async function addClips(p, files){
+  let order=projectClips(p.id).reduce((m,c)=>Math.max(m,c.order??0),-1);
+  for(let i=0;i<files.length;i++){
+    const f=files[i], k=fileKind(f);
+    UI.busy=`Adding clips… ${i+1} of ${files.length}`; render();
+    const {blob,duration}=await makeStill(f,k);
+    const c={id:rid("clip"), kind:"clip", projectId:p.id, name:f.name||`clip-${i+1}`, sizeBytes:f.size||0, duration:duration||0, bucket:k==="audio"?"sounds":"unsorted", label:"", order:++order, thumb:false, createdAt:Date.now()};
+    if(blob){ try{ await DB.put("thumbs",blob,c.id); c.thumb=true; }catch(e){} }
+    await save(c,true);
+  }
+  UI.busy=null; render(); toast(`Added ${files.length} clip${files.length===1?"":"s"}`);
+}
+
+// ---------- calendar ----------
+function viewCalendar(){
+  const now=new Date(), m=UI.calMonth||new Date(now.getFullYear(),now.getMonth(),1);
+  UI.calMonth=m;
+  const start=new Date(m); start.setDate(1-((m.getDay()+6)%7));
+  const days=[]; for(let i=0;i<42;i++){ const d=new Date(start); d.setDate(start.getDate()+i); days.push(d); }
+  const last=days[35].getMonth()!==m.getMonth()? 35 : 42;
+  const ps=kind("project"), byDate={}; ps.forEach(p=>{ if(p.postDate) (byDate[p.postDate]=byDate[p.postDate]||[]).push(p); });
+  const today=ymd(now), sel=UI.calDay;
+  const dayList= sel? (byDate[sel]||[]) : [];
+  const unsched=ps.filter(p=>!p.postDate && p.status!=="posted").sort(byNewest);
+  return `
+  <div class="cal-head"><b>${m.toLocaleDateString(undefined,{month:"long",year:"numeric"})}</b>
+    <button class="icon" data-act="cal-prev" aria-label="Previous month">‹</button><button class="btn sm" data-act="cal-today">Today</button><button class="icon" data-act="cal-next" aria-label="Next month">›</button></div>
+  <div class="cal">${["M","T","W","T","F","S","S"].map(d=>`<div class="dh">${d}</div>`).join("")}
+    ${days.slice(0,last).map(d=>{ const k=ymd(d), list=byDate[k]||[]; return `<button class="d ${d.getMonth()!==m.getMonth()?"out":""} ${k===today?"today":""} ${k===sel?"sel":""}" data-day="${k}" aria-label="${d.toLocaleDateString(undefined,{day:"numeric",month:"long"})}${list.length?`, ${list.length} post${list.length>1?"s":""}`:""}"><span class="n">${d.getDate()}</span><span class="dots">${list.slice(0,3).map(p=>`<span class="dot ${esc(p.platform)}"></span>`).join("")}</span></button>`; }).join("")}
+  </div>
+  ${sel? `<h2>${fmtDate(sel)}</h2>${dayList.length? `<div class="card list">${dayList.map(projectRow).join("")}</div>` : `<div class="empty">Nothing posting this day.</div>`}`:""}
+  <h2>Not scheduled</h2>
+  ${unsched.length? `<div class="card list">${unsched.map(projectRow).join("")}</div>` : `<div class="empty">Everything has a date.</div>`}
+  <div class="hint" style="text-align:center">To change a date, open the project and set its post date.</div>`;
+}
+
+// ---------- more: backup and setup ----------
+const standalone = () => window.navigator.standalone===true || matchMedia("(display-mode: standalone)").matches;
+function viewMore(){
+  const n={ideas:kind("idea").length, projects:kind("project").length, clips:kind("clip").length};
+  return `
+  ${standalone()? "" : `<div class="banner"><b>Put it on your home screen:</b> in Safari, tap the Share button, then <b>Add to Home Screen</b>. It then opens like an app and works offline.</div>`}
+  <h2>Your data</h2>
+  <section class="card pad stack">
+    <div>${n.ideas} idea${n.ideas===1?"":"s"}, ${n.projects} project${n.projects===1?"":"s"} and ${n.clips} clip${n.clips===1?"":"s"}, saved only on this phone.</div>
+    <div class="hint" style="margin-top:4px">Nothing is uploaded. If you delete the app from your home screen or clear Safari's website data, it's gone, so save a backup now and then.</div>
+    <button class="btn primary block" data-act="export">Save a backup</button>
+    <button class="btn block" data-act="import">Restore from a backup…</button>
+  </section>
+  <h2>About</h2>
+  <section class="card pad"><div class="muted" style="font-size:14px">Content Studio for iPhone. Ideas, projects, notes, calendar and a footage list. Claude sorting isn't on the phone yet.</div></section>`;
+}
+async function exportBackup(){
+  flush();
+  const docs=Object.values(S.docs), keys=await DB.keys("thumbs"), thumbs={};
+  for(const k of keys){ const b=await DB.get("thumbs",k); if(b) thumbs[k]=await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.onerror=()=>r(null); fr.readAsDataURL(b); }); }
+  const json=JSON.stringify({app:"content-studio-phone", version:1, exportedAt:new Date().toISOString(), docs, thumbs});
+  const name=`content-studio-backup-${ymd(new Date())}.json`;
+  const file=new File([json], name, {type:"application/json"});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file], title:"Content Studio backup"}); return; }catch(e){ if(e.name==="AbortError") return; }
+  }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(file); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
+  toast("Backup saved. Choose Save to Files to keep it.");
+}
+async function importBackup(file){
+  let data; try{ data=JSON.parse(await file.text()); }catch(e){ toast("That file isn't a Content Studio backup."); return; }
+  if(!data || data.app!=="content-studio-phone" || !Array.isArray(data.docs)){ toast("That file isn't a Content Studio backup."); return; }
+  if(!confirm(`Replace everything on this phone with this backup from ${new Date(data.exportedAt).toLocaleDateString()}?\n\nIdeas, projects and clips here now will be replaced.`)) return;
+  try{
+    Object.keys(pending).forEach(id=>clearTimeout(pending[id]));
+    Object.keys(thumbURLs).forEach(id=>URL.revokeObjectURL(thumbURLs[id]));
+    await DB.clear("docs"); await DB.clear("thumbs");
+    S.docs={};
+    for(const d of data.docs){ if(d && d.id && ["idea","project","clip"].includes(d.kind)){ S.docs[d.id]=d; await DB.put("docs",d); } }
+    for(const [k,url] of Object.entries(data.thumbs||{})){ if(url){ const b=await (await fetch(url)).blob(); await DB.put("thumbs",b,k); } }
+    toast("Backup restored"); go("#/projects");
+  }catch(e){ console.error(e); toast("Couldn't finish restoring. Try again."); }
+}
+
+// ---------- events ----------
+document.addEventListener("click", e=>{
+  const t=e.target.closest("[data-go],[data-act],[data-cat],[data-group],[data-clip-filter],[data-day]"); if(!t) return;
+  if(t.dataset.go){ go(t.dataset.go); return; }
+  if(t.dataset.cat){ UI.ideaCat=t.dataset.cat; render(); return; }
+  if(t.dataset.group){ UI.groups[t.dataset.group]=!UI.groups[t.dataset.group]; render(); return; }
+  if(t.dataset.clipFilter){ UI.clipFilter[route().id]=t.dataset.clipFilter; render(); return; }
+  if(t.dataset.day){ UI.calDay= UI.calDay===t.dataset.day? null : t.dataset.day; render(); return; }
+  const a=t.dataset.act, id=t.dataset.id, r=route(), p=r.page==="project"? S.docs[r.id] : null;
+  if(a==="add-ideas") addIdeas();
+  else if(a==="idea-del"){ if(confirm("Delete this idea?")){ remove(id); render(); } }
+  else if(a==="idea-proj"){ const i=S.docs[id]; const pid=newProject({title:i.text, platform:i.platform||"tiktok", status:"idea", concept:i.text, ideaCategory:i.category||""}); remove(i.id); go("#/project/"+pid); toast("Project created"); }
+  else if(a==="np-open"){ UI.newProj=true; render(); $("#npTitle").focus(); }
+  else if(a==="np-cancel"){ UI.newProj=false; render(); }
+  else if(a==="np-create"){ const pid=newProject({title:$("#npTitle").value.trim()||"Untitled", platform:$("#npPlat").value, postDate:$("#npDate").value||""}); UI.newProj=false; go("#/project/"+pid); toast("Project created"); }
+  else if(a==="del-project"){ const pr=S.docs[id]; if(confirm(`Delete "${pr.title||"Untitled"}"?\n\nIts notes and clip list will be removed from this phone. Your videos in Photos aren't touched.`)){ projectClips(id).forEach(c=>{ remove(c.id); dropThumb(c.id); }); remove(id); go("#/projects"); } }
+  else if(a==="opt-add" && p) addOption(p,t.dataset.key);
+  else if(a && a.startsWith("opt-") && p){ const key=t.closest("[data-opt-list]").dataset.optList;
+    if(a==="opt-choose") chooseOption(p,key,id); else if(a==="opt-up") moveOption(p,key,id,-1); else if(a==="opt-down") moveOption(p,key,id,1); else if(a==="opt-del") deleteOption(p,key,id); }
+  else if(a==="pick-clips"){ const inp=$("#pickClips"); inp.value=""; inp.click(); }
+  else if(a==="name-style" && p){ p.nameStyle=t.dataset.v; save(p,true); render(); }
+  else if(a==="clip-del"){ if(confirm("Remove this clip from the list? The video in Photos isn't touched.")){ remove(id); dropThumb(id); render(); } }
+  else if(a==="cal-prev"){ UI.calMonth=new Date(UI.calMonth.getFullYear(), UI.calMonth.getMonth()-1, 1); render(); }
+  else if(a==="cal-next"){ UI.calMonth=new Date(UI.calMonth.getFullYear(), UI.calMonth.getMonth()+1, 1); render(); }
+  else if(a==="cal-today"){ const n=new Date(); UI.calMonth=new Date(n.getFullYear(),n.getMonth(),1); UI.calDay=ymd(n); render(); }
+  else if(a==="export") exportBackup().catch(e=>{ console.error(e); toast("Couldn't make the backup."); });
+  else if(a==="import"){ const inp=$("#pickBackup"); inp.value=""; inp.click(); }
+});
+$("#back").addEventListener("click", ()=>{ const r=route(); go(r.tab? "#/project/"+r.id : "#/projects"); });
+$("#pickClips").addEventListener("change", e=>{ const files=[...e.target.files], r=route(), p=S.docs[r.id]; if(files.length && p) addClips(p, files); });
+$("#pickBackup").addEventListener("change", e=>{ const f=e.target.files[0]; if(f) importBackup(f); });
+
+document.addEventListener("input", e=>{
+  const t=e.target, r=route(), p=r.page==="project"? S.docs[r.id] : null;
+  if(t.id==="ideaIn") UI.ideaDraft=t.value;
+  else if(t.dataset.note && p){ p[t.dataset.note]=t.value; save(p); if(t.dataset.note==="caption"){ const c=$("#capPreview"); if(c) c.innerHTML=captionPreview(t.value); } }
+  else if(t.dataset.pf==="title" && p){ p.title=t.value; save(p); }
+  else if(t.dataset.optAdd && p) UI.optDrafts[t.dataset.optAdd+p.id]=t.value;
+  else if(t.dataset.optEdit && p){ const key=t.closest("[data-opt-list]").dataset.optList, L=OPTION_LISTS[key], o=p[L.items].find(x=>x.id===t.dataset.optEdit), v=t.value.trim();
+    t.closest(".opt-row").querySelector(".opt-meta").innerHTML=L.meta(v)+(p[L.chosen]===o.id?" · Chosen":"");
+    if(v){ if(p[L.chosen]===o.id && mirrorFollows(p,key)) setMirror(p,key,v); o.text=v; save(p); } }
+  else if(t.dataset.clipLabel){ const c=S.docs[t.dataset.clipLabel]; c.label=t.value; save(c); }
+});
+document.addEventListener("change", e=>{
+  const t=e.target, r=route(), p=r.page==="project"? S.docs[r.id] : null;
+  if(t.id==="ideaCatIn") UI.ideaCatIn=t.value;
+  else if(t.id==="ideaPlatIn") UI.ideaPlatIn=t.value;
+  else if(t.dataset.pf && t.dataset.pf!=="title" && p){ p[t.dataset.pf]=t.value; save(p,true); }
+  else if(t.dataset.optEdit && p){ const key=t.closest("[data-opt-list]").dataset.optList, L=OPTION_LISTS[key], o=p[L.items].find(x=>x.id===t.dataset.optEdit); t.value=o.text; t.closest(".opt-row").querySelector(".opt-meta").innerHTML=L.meta(o.text)+(p[L.chosen]===o.id?" · Chosen":""); save(p,true); }
+  else if(t.dataset.clipBucket){ const c=S.docs[t.dataset.clipBucket]; c.bucket=t.value; save(c,true); render(); }
+  else if(t.dataset.clipLabel){ render(); }
+});
+document.addEventListener("keydown", e=>{
+  const t=e.target, r=route(), p=r.page==="project"? S.docs[r.id] : null;
+  if(e.key!=="Enter" || e.isComposing) return;
+  if(t.dataset.optAdd && p){ e.preventDefault(); addOption(p,t.dataset.optAdd); }
+  else if(t.dataset.optEdit || t.dataset.clipLabel){ e.preventDefault(); t.blur(); }
+  else if(t.id==="npTitle"){ e.preventDefault(); document.querySelector('[data-act="np-create"]').click(); }
+});
+
+// ---------- start ----------
+(async ()=>{
+  try{
+    await DB.open();
+    (await DB.all("docs")).forEach(d=>{ S.docs[d.id]=d; });
+    if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+  }catch(e){ console.error(e); $("#view").innerHTML=`<div class="empty">This browser won't let Content Studio save on the phone. In Safari, turn off Private Browsing and try again.</div>`; return; }
+  render();
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+})();
+</script>
+</body>
+</html>
